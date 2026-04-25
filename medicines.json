@@ -1,0 +1,52 @@
+[
+  {
+    "id": "med1",
+    "name": "Paracetamol 500",
+    "salt": "Paracetamol",
+    "manufacturer": "Cipla",
+    "batch_pattern": "PC[0-9]{4}",
+    "color_keywords": ["white", "green"],
+    "purpose": "Fever reduction and pain relief.",
+    "side_effects": "Nausea, rash, allergic reaction (rare)."
+  },
+  {
+    "id": "med2",
+    "name": "Ibuprofen 400",
+    "salt": "Ibuprofen",
+    "manufacturer": "Sun Pharma",
+    "batch_pattern": "IB[0-9]{4}",
+    "color_keywords": ["white", "orange"],
+    "purpose": "Anti-inflammatory and pain relief.",
+    "side_effects": "Stomach pain, dizziness, nausea."
+  },
+  {
+    "id": "med3",
+    "name": "Amoxicillin 500",
+    "salt": "Amoxicillin",
+    "manufacturer": "GSK",
+    "batch_pattern": "AM[0-9]{4}",
+    "color_keywords": ["red", "white"],
+    "purpose": "Antibiotic for bacterial infections.",
+    "side_effects": "Diarrhea, skin rash, allergic reactions."
+  },
+  {
+    "id": "med4",
+    "name": "Cetirizine 10",
+    "salt": "Cetirizine",
+    "manufacturer": "Zydus",
+    "batch_pattern": "CT[0-9]{4}",
+    "color_keywords": ["white", "blue"],
+    "purpose": "Allergy relief (antihistamine).",
+    "side_effects": "Drowsiness, dry mouth."
+  },
+  {
+    "id": "med5",
+    "name": "Metformin 500",
+    "salt": "Metformin",
+    "manufacturer": "Ranbaxy",
+    "batch_pattern": "MT[0-9]{4}",
+    "color_keywords": ["white"],
+    "purpose": "Control blood sugar in type 2 diabetes.",
+    "side_effects": "Diarrhea, nausea, lactic acidosis (rare)."
+  }
+]

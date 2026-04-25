@@ -1,0 +1,1266 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>MedCheck — Pastel UI</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body { background: #fdfcff; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto; }
+    .card { border-radius: 18px; padding: 20px; box-shadow: 0 10px 25px rgba(18,18,18,0.06); }
+    .soft-pink   { background: linear-gradient(135deg,#ffeef2,#ffdff6); }
+    .soft-lav    { background: linear-gradient(135deg,#f0eaff,#e6e0ff); }
+    .soft-green  { background: linear-gradient(135deg,#e7fbf3,#d9f3ea); }
+    .soft-yellow { background: linear-gradient(135deg,#fff6df,#fff0c9); }
+    input[type=file] { border-radius: 12px; padding: 8px; }
+    pre { white-space: pre-wrap; word-break: break-word; margin:0; }
+    @media (max-width:720px){
+      .two-col { grid-template-columns: 1fr !important; }
+
+     
+
+    }
+  </style>
+</head>
+
+<body class="min-h-screen text-gray-800">
+
+<header class="w-full bg-gradient-to-r from-purple-600 to-pink-500 text-white shadow-lg">
+  <div class="w-full px-10 py-5 flex items-center justify-between">
+
+    
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 bg-white bg-opacity-20 rounded-xl flex items-center justify-center">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+          <rect x="3" y="3" width="18" height="18" rx="5" stroke="white" stroke-width="1.5"/>
+        </svg>
+      </div>
+
+      <div>
+        <h1 class="text-2xl font-extrabold tracking-wide">MedCheck</h1>
+        <div class="text-xs text-purple-100">Authenticity • Safety • Trust</div>
+      </div>
+    </div>
+
+  
+    <nav class="flex gap-10 text-lg font-medium">
+      <a id="aboutBtn" class="cursor-pointer hover:text-gray-200">About</a>
+      <a id="loginBtn" class="cursor-pointer hover:text-gray-200">Login</a>
+    </nav>
+
+  </div>
+</header>
+<main class="px-6 mt-16 grid grid-cols-1 lg:grid-cols-2 gap-10">
+  <div class="w-[800px] bg-white/70 backdrop-blur-sm rounded-3xl shadow-xl p-10 space-y-12 text-left ml-0">
+
+
+
+ 
+    <section>
+      <h2 class="text-2xl font-semibold text-gray-800 mb-4">Upload Medicine Image</h2>
+
+      <div class="card soft-pink flex items-center justify-between gap-4 mb-4">
+        <div class="flex-1">
+          <div class="text-lg font-medium text-gray-800">Upload & Verify</div>
+          <div class="text-sm text-gray-600 mt-1">Choose package picture or box QR photo</div>
+          <input id="imageInput" type="file" accept="image/*" class="mt-4 block w-full bg-white rounded-lg border p-2" />
+        </div>
+
+        <div class="flex flex-col items-center justify-center">
+          <button id="uploadBtn" class="bg-purple-600 hover:bg-purple-700 text-white px-5 py-3 rounded-xl shadow-md">
+            Upload & Verify
+          </button>
+        </div>
+      </div>
+
+      <div class="card soft-lav">
+        <div class="text-lg font-medium text-gray-800">Detected Medicine Result</div>
+        <div class="text-sm text-gray-600 mt-2"></div>
+      </div>
+    </section>
+
+  
+    <section id="resultArea" class="hidden space-y-4 mt-6">
+      <div class="card soft-green">
+        <h3 class="text-lg font-semibold text-green-700 mb-2">Verdict</h3>
+        <pre id="verdict">—</pre>
+      </div>
+
+      <div class="card soft-yellow">
+        <h3 class="text-lg font-semibold text-yellow-700 mb-2">Key Details</h3>
+        <pre id="details">—</pre>
+      </div>
+
+      <div class="card soft-lav">
+        <h3 class="text-lg font-semibold text-purple-700 mb-2">OCR Output</h3>
+        <pre id="ocr">—</pre>
+      </div>
+    </section>
+
+
+    <section>
+      <h2 class="text-2xl font-semibold text-gray-800 mb-4"> Type Medicine Name & Salt</h2>
+
+      <div class="card soft-lav">
+        <div class="grid two-col grid-cols-2 gap-3 mb-4">
+          <input id="nameInput" class="p-3 rounded-xl border bg-white" placeholder="Medicine name" />
+          <input id="saltInput" class="p-3 rounded-xl border bg-white" placeholder="Salt" />
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button id="textCheckBtn" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg shadow">
+            Check Text
+          </button>
+          <div class="text-sm text-gray-600"></div>
+        </div>
+      </div>
+
+      <pre id="textResult" class="hidden mt-4 p-4 bg-white rounded-xl border"></pre>
+    </section>
+
+
+    <section>
+      <h2 class="text-2xl font-semibold text-gray-800 mb-4">Need Blood Urgently ? Search nearby card holders</h2>
+
+      <div id="nearbyToggle" class="card soft-green cursor-pointer hover:shadow-xl transition">
+        <div class="text-lg font-semibold text-gray-800">See Nearby Blood Donation Card Holders</div>
+      </div>
+
+      <div id="bloodList" class="hidden mt-6 space-y-4"></div>
+    </section>
+
+ 
+    <section>
+      <h2 class="text-2xl font-semibold text-gray-800 mb-4">Medical Camps</h2>
+
+      <div id="campToggle" class="card soft-yellow cursor-pointer hover:shadow-xl transition">
+        <div class="text-lg font-semibold text-gray-800">See Nearby Medical Camps</div>
+      </div>
+
+      <div id="campList" class="hidden mt-6 space-y-4"></div>
+    </section>
+
+   
+<section>
+  <h2 class="text-2xl font-semibold text-gray-800 mb-4">Donate Blood</h2>
+
+  <div id="donateToggle" class="card soft-pink cursor-pointer hover:shadow-xl transition">
+    <div class="text-lg font-semibold text-gray-800">Become a Doner</div>
+    <div class="text-sm text-gray-600 mt-1">Click to register as a donor and view nearby camps.</div>
+    
+  </div>
+</section>
+
+
+
+
+
+
+
+  </div>
+
+
+
+  <!-- RIGHT SIDE: NEW DASHBOARD CONTAINER -->
+  <div class="bg-white/70 backdrop-blur-sm rounded-3xl shadow-xl p-10 space-y-8 w-full">
+
+
+    <!-- TOP CARD -->
+    <div class="bg-gradient-to-br from-teal-400 to-green-300 rounded-3xl shadow-lg p-6 text-white">
+      <h2 class="text-xl font-bold">Health Overview</h2>
+      <p class="opacity-90 text-sm mt-1">Your quick glance health summary</p>
+
+      <div class="mt-6 flex items-center gap-4">
+        <div class="w-14 h-14 bg-white/30 rounded-2xl flex items-center justify-center">
+          <span class="text-2xl font-bold">75%</span>
+        </div>
+        <div>
+          <p class="font-semibold text-white">Health Score</p>
+          <p class="opacity-80 text-sm">Good condition this week</p>
+        </div>
+      </div>
+    </div>
+
+ 
+<div class="bg-white rounded-3xl shadow-md p-6 flex items-center gap-4">
+
+  
+<div class="w-20 h-20 bg-red-100 rounded-2xl flex items-center justify-center">
+  <svg width="40" height="40" viewBox="0 0 24 24" fill="none"
+       stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="6" r="4"/>
+    <path d="M4 22c1.5-6 5-8 8-8s6.5 2 8 8"/>
+    <path d="M12 13v5"/>
+    <path d="M9 17h6"/>
+  </svg>
+</div>
+
+
+  <div>
+    <h3 class="text-lg font-semibold text-gray-800">Dr. Ashwin Sharma</h3>
+    <p class="text-gray-500 text-sm">General Physician</p>
+
+    <button id="openAppointmentBtn"
+      class="mt-2 bg-teal-500 text-white px-4 py-1 rounded-xl text-sm hover:bg-teal-600 transition">
+      Book Appointment
+    </button>
+  </div>
+
+</div>
+
+
+
+    <div class="bg-white rounded-3xl shadow-md p-6">
+  <h3 class="text-lg font-semibold mb-2 text-gray-800">Health Curve</h3>
+
+  <div class="h-48">
+    <canvas id="healthCurve"></canvas>
+  </div>
+</div>
+
+
+<div class="bg-white rounded-3xl shadow-md p-5 flex items-center gap-5">
+
+
+  <div class="w-16 h-16 bg-red-100 rounded-2xl flex flex-col items-center justify-center">
+    <div class="text-red-600 font-bold text-xl leading-none">15</div>
+    <div class="text-red-500 text-sm -mt-1">Dec</div>
+  </div>
+
+  
+  <div>
+    <div class="text-[18px] font-semibold text-[#0f4530]">Consultation</div>
+    <div class="text-gray-400 text-sm flex items-center gap-2 mt-1">
+      <span>Monday</span>
+      <span class="w-1 h-1 bg-gray-400 rounded-full"></span>
+      <span>08am - 09am</span>
+    </div>
+  </div>
+
+</div>
+
+
+    
+    <div class="bg-white rounded-3xl shadow-md p-6">
+      <h3 class="text-lg font-semibold mb-4 text-gray-800">Analyse Summary</h3>
+
+      <div class="space-y-3 text-sm">
+        <div>
+          Nutrition
+          <div class="w-full bg-gray-200 h-2 rounded mt-1">
+            <div class="bg-green-400 h-2 w-[90%] rounded"></div>
+          </div>
+        </div>
+
+        <div>
+          Visceral
+          <div class="w-full bg-gray-200 h-2 rounded mt-1">
+            <div class="bg-blue-400 h-2 w-[60%] rounded"></div>
+          </div>
+        </div>
+
+        <div>
+          Danger Level
+          <div class="w-full bg-gray-200 h-2 rounded mt-1">
+            <div class="bg-red-400 h-2 w-[40%] rounded"></div>
+          </div>
+        </div>
+
+        
+
+      </div>
+    </div>
+
+<div class="bg-white rounded-3xl shadow-md p-6 flex items-center justify-between">
+
+
+  <div class="flex items-center gap-3">
+    <div class="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center">
+      <svg width="24" height="24" fill="none" stroke="#e63946" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M12 21s7-4.5 7-10a7 7 0 10-14 0c0 5.5 7 10 7 10z"/>
+      </svg>
+    </div>
+    <div>
+      <div class="text-[18px] font-semibold text-[#0f4530]">105 / 90</div>
+      <div class="text-gray-400 text-sm">Blood Pressure</div>
+    </div>
+  </div>
+
+ 
+  <div class="flex items-center gap-3">
+    <div class="w-12 h-12 rounded-full bg-yellow-100 flex items-center justify-center">
+      <svg width="24" height="24" fill="#f4b400" viewBox="0 0 24 24">
+        <circle cx="12" cy="7" r="3" />
+        <circle cx="7" cy="15" r="3" />
+        <circle cx="17" cy="15" r="3" />
+      </svg>
+    </div>
+    <div>
+      <div class="text-[18px] font-semibold text-[#0f4530]">217</div>
+      <div class="text-gray-400 text-sm">Cholestrol</div>
+    </div>
+  </div>
+
+
+  <div class="flex items-center gap-3">
+    <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center">
+      <svg width="26" height="26" stroke="#1e88e5" stroke-width="2" fill="none" viewBox="0 0 24 24">
+        <path d="M4 12h3l2-5 4 10 2-5h5" />
+      </svg>
+    </div>
+    <div>
+      <div class="text-[18px] font-semibold text-[#0f4530]">70</div>
+      <div class="text-gray-400 text-sm">Pulse</div>
+    </div>
+  </div>
+
+  </div>
+
+  </main>
+
+
+<div class="w-full mx-auto mt-16 mb-24" style="max-width: 1600px;">
+
+  <div class="bg-white rounded-3xl shadow-xl p-8">
+
+   
+    <h2 class="text-2xl font-bold text-center text-gray-900 mb-6">
+      Dietary Habit
+    </h2>
+
+ 
+    <div id="dateRow" class="flex overflow-x-auto gap-4 pb-4 scrollbar-hide"></div>
+
+    
+    <div class="flex justify-center gap-8 my-4 text-sm font-semibold">
+      <div class="flex items-center gap-2 text-gray-700">
+        <span class="w-3 h-3 rounded-full bg-red-400"></span> Meal
+      </div>
+      <div class="flex items-center gap-2 text-gray-700">
+        <span class="w-3 h-3 rounded-full bg-yellow-400"></span> Chicken
+      </div>
+      <div class="flex items-center gap-2 text-gray-700">
+        <span class="w-3 h-3 rounded-full bg-teal-400"></span> Vegetable
+      </div>
+      <div class="flex items-center gap-2 text-gray-700">
+        <span class="w-3 h-3 rounded-full bg-blue-500"></span> Fruit
+      </div>
+    </div>
+
+ 
+    <div class="w-full h-3 rounded-full overflow-hidden flex mb-10">
+      <div class="bg-red-400 w-[30%]"></div>
+      <div class="bg-yellow-400 w-[15%]"></div>
+      <div class="bg-teal-400 w-[35%]"></div>
+      <div class="bg-blue-500 w-[20%]"></div>
+    </div>
+
+  
+    <div id="foodList" class="space-y-6"></div>
+
+  </div>
+</div>
+
+
+<div id="foodModal" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+  <div class="bg-white w-[90%] max-w-md rounded-2xl p-6 shadow-xl">
+    <h2 class="text-xl font-bold mb-3 text-gray-800" id="foodTitle"></h2>
+    <p id="foodContent" class="text-gray-600 text-sm mb-4"></p>
+
+    <button onclick="closeFood()" class="w-full bg-teal-500 text-white py-2 rounded-xl">
+      Close
+    </button>
+  </div>
+</div>
+
+
+
+<div class="px-6 mt-40 grid grid-cols-1 lg:grid-cols-2 gap-10" style="max-width: 1600px; margin: auto;">
+
+
+  <div class="w-full bg-white/70 backdrop-blur-sm rounded-3xl shadow-xl p-10">
+    <h2 class="text-2xl font-bold text-gray-900 mb-5">Select Hospital</h2>
+
+    <div class="rounded-2xl p-6 shadow-md bg-gradient-to-br from-purple-50 to-pink-50">
+      <select id="hospitalSelect"
+        class="w-full p-4 rounded-xl border-2 border-purple-300 focus:border-purple-500
+               focus:ring-purple-400 bg-white text-gray-700 font-medium outline-none transition">
+        
+        <option value="">-- Choose Hospital --</option>
+        <option value="aiims">AIIMS Delhi</option>
+        <option value="fortis">Fortis Noida</option>
+        <option value="apollo">Apollo Hospital</option>
+        <option value="max">Max Hospital</option>
+      </select>
+    </div>
+
+    <div id="hospitalResult" class="mt-8"></div>
+  </div>
+
+
+  <div class="w-full bg-white/70 backdrop-blur-sm rounded-3xl shadow-xl p-10">
+
+    <h2 class="text-2xl font-bold text-gray-900 mb-5">My Medical Reports</h2>
+
+    <p class="text-gray-600 mb-4">
+      View and manage all your uploaded medical documents here.
+    </p>
+
+    <div class="space-y-4 max-h-96 overflow-y-auto pr-2">
+
+    
+      <div class="flex items-center justify-between bg-gradient-to-r from-green-50 to-teal-50 
+                  border border-teal-200 rounded-2xl p-4 shadow-sm">
+
+        <div class="flex items-center gap-4">
+          <div class="w-14 h-14 bg-white rounded-xl shadow flex items-center justify-center">
+            <svg width="32" height="32" fill="#14b8a6" viewBox="0 0 24 24">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 
+                2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline fill="none" stroke="#14b8a6" stroke-width="2" 
+                points="14 2 14 8 20 8"/>
+            </svg>
+          </div>
+
+          <div>
+            <div class="text-lg font-semibold text-gray-900">Blood Test Report</div>
+            <div class="text-sm text-gray-500">Uploaded: 12 Dec 2025</div>
+          </div>
+        </div>
+
+        <button class="px-4 py-2 bg-teal-500 text-white rounded-xl shadow hover:bg-teal-600 transition">
+          View
+        </button>
+      </div>
+
+
+      <div class="flex items-center justify-between bg-gradient-to-r from-purple-50 to-pink-50 
+                  border border-pink-200 rounded-2xl p-4 shadow-sm">
+
+        <div class="flex items-center gap-4">
+          <div class="w-14 h-14 bg-white rounded-xl shadow flex items-center justify-center">
+            <svg width="32" height="32" fill="#d946ef" viewBox="0 0 24 24">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 
+                2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline fill="none" stroke="#d946ef" stroke-width="2" 
+                points="14 2 14 8 20 8"/>
+            </svg>
+          </div>
+
+          <div>
+            <div class="text-lg font-semibold text-gray-900">Prescription – Dr. Mehta</div>
+            <div class="text-sm text-gray-500">Uploaded: 08 Dec 2025</div>
+          </div>
+        </div>
+
+        <button class="px-4 py-2 bg-pink-500 text-white rounded-xl shadow hover:bg-pink-600 transition">
+          View
+        </button>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+<div id="aboutModal" class="hidden fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-40">
+  <div class="bg-white rounded-2xl p-6 w-80 shadow-xl">
+    <h3 class="text-xl font-bold text-purple-700 mb-2">About MedCheck</h3>
+    <p class="text-sm text-gray-600 mb-4">MedCheck uses OCR, QR and ML/AI to verify medicines.</p>
+    <button id="closeAbout" class="w-full py-2 rounded-lg border text-purple-700">Close</button>
+  </div>
+</div>
+
+
+<div id="loginModal" class="hidden fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-40">
+  <div class="bg-white rounded-2xl p-6 w-80 shadow-xl">
+    <h3 class="text-xl font-bold text-purple-700 mb-3">Login</h3>
+    <input id="loginPhone" placeholder="Phone number" class="w-full p-3 rounded-lg border mb-3" />
+    <input id="loginPass" type="password" placeholder="Password" class="w-full p-3 rounded-lg border mb-4" />
+    <button id="doLogin" class="w-full bg-purple-600 text-white py-2 rounded-lg mb-2">Login</button>
+    <button id="closeLogin" class="w-full py-2 rounded-lg border text-purple-700">Close</button>
+  </div>
+</div>
+
+
+<div id="donateModal"
+  class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] pointer-events-auto">
+
+  <div class="bg-white rounded-2xl p-8 w-[90%] max-w-2xl shadow-xl space-y-6 relative">
+
+    <h3 class="text-2xl font-bold text-purple-700">Register as a Blood Donor</h3>
+
+   
+    <div class="grid grid-cols-2 gap-4">
+      <input id="dName" class="p-3 rounded-xl border" placeholder="Full Name">
+      <input id="dAge" class="p-3 rounded-xl border" placeholder="Age">
+      <select id="dGroup" class="p-3 rounded-xl border">
+        <option value="">Blood Group</option>
+        <option>A+</option><option>A-</option>
+        <option>B+</option><option>B-</option>
+        <option>O+</option><option>O-</option>
+        <option>AB+</option><option>AB-</option>
+      </select>
+      <input id="dPhone" class="p-3 rounded-xl border" placeholder="Phone Number">
+      <input id="dCity" class="p-3 rounded-xl border" placeholder="City">
+    </div>
+
+    <textarea id="dMsg" class="w-full p-3 rounded-xl border" rows="3"
+      placeholder="Any Additional Message..."></textarea>
+
+  
+    <iframe 
+      src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d224345.89441434832!2d77.06889977397727!3d28.52758204319424!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x390ce358f8a5a8f3%3A0xdda3b89c0e8c5457!2sBlood%20Bank!5e0!3m2!1sen!2sin!4v1700000000000"
+      class="w-full h-64 rounded-xl border">
+    </iframe>
+
+    <div class="flex justify-end gap-4">
+      <button id="closeDonate" class="px-4 py-2 border rounded-xl">Cancel</button>
+      <button id="submitDonate"
+        class="px-6 py-2 bg-purple-600 text-white rounded-xl shadow cursor-pointer">
+        Submit
+      </button>
+    </div>
+
+  </div>
+</div>
+
+
+<div id="donorSuccess"
+  class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-[10000]">
+
+  <div class="bg-white w-[90%] max-w-md rounded-2xl p-6 shadow-xl text-center space-y-3">
+
+    <div class="text-green-600 text-6xl">✔</div>
+    <h3 class="text-2xl font-bold">Thank You!</h3>
+
+    <p class="text-gray-600 text-sm">
+      Your blood donor registration has been successfully submitted.
+      <br><br>You are saving a life 
+    </p>
+
+    <button onclick="closeDonorSuccess()"
+      class="mt-4 bg-teal-600 text-white px-6 py-2 rounded-xl">
+      Close
+    </button>
+
+  </div>
+</div>
+
+    
+
+
+<div id="appointmentModal" class="hidden fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
+  <div class="bg-white rounded-3xl p-8 w-[90%] max-w-xl shadow-2xl space-y-6">
+
+    <h2 class="text-2xl font-bold text-teal-600 text-center">Book Appointment</h2>
+
+    <div class="space-y-4">
+
+      <input id="aName" class="w-full p-3 rounded-xl border" placeholder="Full Name">
+
+      <input id="aPhone" class="w-full p-3 rounded-xl border" placeholder="Phone Number">
+
+      <select id="aDoctor" class="w-full p-3 rounded-xl border">
+        <option value="">Select Doctor</option>
+        <option>Dr. Ashwin Sharma — Physician</option>
+        <option>Dr. Riya Mehta — Cardiologist</option>
+        <option>Dr. Kabir Singh — Neurologist</option>
+      </select>
+
+      <div class="grid grid-cols-2 gap-4">
+        <input id="aDate" type="date" class="p-3 rounded-xl border">
+        <select id="aSlot" class="p-3 rounded-xl border">
+          <option value="">Time Slot</option>
+          <option>09:00 AM - 09:30 AM</option>
+          <option>10:00 AM - 10:30 AM</option>
+          <option>11:00 AM - 11:30 AM</option>
+          <option>02:00 PM - 02:30 PM</option>
+          <option>04:00 PM - 04:30 PM</option>
+        </select>
+      </div>
+
+      <textarea id="aMsg" class="w-full p-3 rounded-xl border" rows="3"
+        placeholder="Symptoms or additional message..."></textarea>
+
+    </div>
+
+    <div class="flex justify-end gap-3 pt-2">
+      <button id="closeAppointment" class="px-4 py-2 rounded-xl border">Cancel</button>
+      <button id="submitAppointment" class="px-6 py-2 bg-teal-600 text-white rounded-xl">
+        Confirm Booking
+      </button>
+    </div>
+
+  </div>
+</div>
+
+
+
+<div id="confirmModal" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+  <div class="bg-white w-[90%] max-w-md rounded-2xl p-6 shadow-xl text-center space-y-3">
+
+    <div class="text-teal-600 text-5xl">✔</div>
+    <h3 class="text-xl font-bold text-gray-800">Appointment Confirmed!</h3>
+
+    <p id="confirmDetails" class="text-gray-600 text-sm"></p>
+
+    <button id="closeConfirm" class="mt-4 bg-teal-600 text-white px-6 py-2 rounded-xl">
+      Done
+    </button>
+
+  </div>
+</div>
+
+<!-- FOOTER START -->
+<footer class="w-full bg-gray-900 text-gray-300 mt-20 border-t border-gray-700">
+
+  <div class="max-w-7xl mx-auto px-6 py-10 grid md:grid-cols-3 gap-10">
+
+    <!-- Left -->
+    <div>
+      <h2 class="text-xl font-bold text-white mb-3">MedCheck</h2>
+      <p class="text-sm text-gray-400">
+        Helping users verify medicine authenticity using AI, OCR and QR.
+      </p>
+    </div>
+
+    <!-- Middle -->
+    <div>
+      <h3 class="font-semibold text-white mb-2">Quick Links</h3>
+      <ul class="space-y-2 text-sm">
+        <li><a class="hover:text-purple-300 cursor-pointer">About</a></li>
+        <li><a class="hover:text-purple-300 cursor-pointer">Login</a></li>
+        <li><a class="hover:text-purple-300 cursor-pointer">Support</a></li>
+      </ul>
+    </div>
+
+   
+    <div>
+      <h3 class="font-semibold text-white mb-2">Contact</h3>
+      <p class="text-sm text-gray-400">support@medcheck.ai</p>
+      <p class="text-sm text-gray-400">India</p>
+    </div>
+
+  </div>
+
+  <div class="text-center text-gray-500 py-4 text-sm border-t border-gray-700">
+    © 2025 MedCheck — All rights reserved
+  </div>
+
+</footer>
+
+
+
+
+
+<script>
+document.getElementById("aboutBtn").onclick = () =>
+  document.getElementById("aboutModal").classList.remove("hidden");
+document.getElementById("loginBtn").onclick = () =>
+  document.getElementById("loginModal").classList.remove("hidden");
+document.getElementById("closeAbout").onclick = () =>
+  document.getElementById("aboutModal").classList.add("hidden");
+document.getElementById("closeLogin").onclick = () =>
+  document.getElementById("loginModal").classList.add("hidden");
+
+
+
+document.getElementById("uploadBtn").onclick = async () => {
+  const f = document.getElementById("imageInput").files[0];
+  if (!f) return alert("Please choose an image");
+
+  document.getElementById("resultArea").classList.remove("hidden");
+  document.getElementById("verdict").textContent = "Analyzing...";
+  document.getElementById("details").textContent = "";
+  document.getElementById("ocr").textContent = "";
+
+  try {
+    const fd = new FormData();
+    fd.append("file", f);
+
+    const res = await fetch("/api/upload-image", { method: "POST", body: fd });
+    const j = await res.json();
+
+    document.getElementById("verdict").textContent =
+      `${j.label} (score: ${j.score})\nReasons:\n${(j.reasons||[]).join("\n")}`;
+
+    const flds = j.fields || {};
+    document.getElementById("details").textContent =
+`Name: ${flds.name_candidate || '-'}
+Salt: ${flds.salt_candidate || '-'}
+Manufacturer: ${flds.mfg_candidate || '-'}
+Batch: ${flds.batch || '-'}
+Exp: ${flds.exp || '-'}
+
+Matched DB: ${j.db_name || '-'}
+Purpose: ${j.purpose || '-'}
+Side effects: ${j.side_effects || '-'}`;
+
+    document.getElementById("ocr").textContent =
+      (flds.raw_lines || []).join("\n");
+
+  } catch (err) {
+    document.getElementById("verdict").textContent = "Error: " + err.message;
+  }
+};
+
+
+
+document.getElementById("textCheckBtn").onclick = async () => {
+  const name = document.getElementById("nameInput").value.trim();
+  const salt = document.getElementById("saltInput").value.trim();
+  if (!name || !salt) return alert("Enter both fields");
+
+  document.getElementById("textResult").classList.remove("hidden");
+  document.getElementById("textResult").textContent = "Checking...";
+
+  try {
+    const fd = new FormData();
+    fd.append("name", name);
+    fd.append("salt", salt);
+
+    const res = await fetch("/api/check-text", { method: "POST", body: fd });
+    const j = await res.json();
+
+    document.getElementById("textResult").textContent =
+`Result: ${j.label}
+Medicine: ${j.db?.name || '-'}
+Purpose: ${j.db?.purpose || '-'}
+Side effects: ${j.db?.side_effects || '-'}`;
+
+  } catch (err) {
+    document.getElementById("textResult").textContent = "Error: " + err.message;
+  }
+};
+
+
+
+const bloodUsers = [
+  { name:"Aditi Sharma", group:"A+", location:"Delhi", phone:"+91 9876543210"},
+  { name:"Rahul Verma", group:"O+", location:"Mumbai", phone:"+91 9988776655"},
+  { name:"Riya Singh", group:"B-", location:"Lucknow", phone:"+91 9123456780"},
+  { name:"Karan Patel", group:"AB+", location:"Surat", phone:"+91 9012345678"},
+  { name:"Meera Rao", group:"O-", location:"Jaipur", phone:"+91 9090909090"},
+  { name:"Sarthak Jain", group:"B+", location:"Indore", phone:"+91 9876501234"},
+  { name:"Tara Kapoor", group:"A-", location:"Bhopal", phone:"+91 9800807070"},
+  { name:"Nitin Desai", group:"AB-", location:"Pune", phone:"+91 7777888899"},
+  { name:"Sonali Mishra", group:"O+", location:"Kanpur", phone:"+91 9000300030"},
+  { name:"Mayank Yadav", group:"B+", location:"Noida", phone:"+91 9898989898"},
+];
+
+document.getElementById("nearbyToggle").onclick = () => {
+  const list = document.getElementById("bloodList");
+  list.classList.toggle("hidden");
+
+  if (!list.dataset.loaded) {
+    list.dataset.loaded = true;
+
+    bloodUsers.forEach(u => {
+      const card = document.createElement("div");
+      card.className = "card bg-white border border-gray-100 p-6";
+
+      card.innerHTML = `
+        <div class="flex items-center gap-6">
+          <div class="w-20 h-20 rounded-full overflow-hidden border-4 border-red-100 bg-red-50 flex items-center justify-center">
+            <svg width="50" height="50" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="8" r="3.2" fill="#fecdd3"/>
+              <path d="M4 20c1.8-3.5 5.7-6 8-6s6.2 2.5 8 6" fill="#fecdd3"/>
+            </svg>
+          </div>
+
+          <div class="flex-1">
+            <div class="text-lg font-semibold text-gray-800">Name: <span class="font-normal">${u.name}</span></div>
+            <div class="text-lg font-semibold text-gray-800">Blood Group: <span class="font-normal">${u.group}</span></div>
+            <div class="text-lg font-semibold text-gray-800">Location: <span class="font-normal">${u.location}</span></div>
+            <div class="text-lg font-semibold text-gray-800">Phone: <span class="font-normal">${u.phone}</span></div>
+          </div>
+        </div>
+
+        <div class="mt-4 text-center bg-red-50 border-2 border-red-100 rounded-xl py-4 font-semibold text-gray-700">
+          Verified Blood Donor
+        </div>
+      `;
+
+      list.appendChild(card);
+    });
+  }
+};
+
+
+
+const medCamps = [
+  { name: "Health Awareness Camp",date: "02/12/2025", location: "Delhi", organizer: "AIIMS Outreach", purpose: "General health checkup" },
+  { name: "Eye Check Camp", date: "11/12/2025",location: "Mumbai", organizer: "Vision Trust", purpose: "Free eye testing" },
+  { name: "Blood Pressure Camp",date: "18/12/2025", location: "Noida", organizer: "Care India", purpose: "Heart & BP screening" },
+  { name: "Diabetes Screening",date: "20/12/2025", location: "Lucknow", organizer: "Arogya Foundation", purpose: "Blood sugar testing" },
+  { name: "Dental Care Camp", date: "21/12/2025",location: "Surat", organizer: "Smile Dental Group", purpose: "Dental checkup" },
+  { name: "Women Wellness Camp", date: "22/12/2025",location: "Jaipur", organizer: "Swasthya India", purpose: "Women health screening" },
+  { name: "Child Immunization Drive",date: "23/12/2025", location: "Bhopal", organizer: "Govt Health Dept", purpose: "Free vaccines" },
+  { name: "Heart Checkup Camp",date: "28/12/2025", location: "Pune", organizer: "CardioPlus", purpose: "ECG & tests" },
+  { name: "Bone Density Camp", date: "29/12/2025",location: "Kanpur", organizer: "OrthoCare", purpose: "Bone & joint tests" },
+  { name: "Skin Health Camp", date: "30/12/2025",location: "Indore", organizer: "DermaCure", purpose: "Skin diagnosis" },
+];
+
+document.getElementById("campToggle").onclick = () => {
+  const area = document.getElementById("campList");
+  area.classList.toggle("hidden");
+
+  if (!area.dataset.loaded) {
+    area.dataset.loaded = true;
+
+    medCamps.forEach(camp => {
+      const c = document.createElement("div");
+      c.className = "card bg-white border border-gray-100 p-6";
+
+      c.innerHTML = `
+        <div class="flex items-center gap-6">
+          <div class="w-20 h-20 rounded-full overflow-hidden border-4 border-yellow-200 bg-yellow-50 flex items-center justify-center">
+            <svg width="50" height="50" viewBox="0 0 24 24" fill="none">
+              <rect x="4" y="4" width="16" height="16" rx="4" fill="#ffe8a1"/>
+            </svg>
+          </div>
+
+          <div class="flex-1">
+            <div class="text-lg font-semibold text-gray-800">Camp: <span class="font-normal">${camp.name}</span></div>
+            <div class="text-lg font-semibold text-gray-800">Location: <span class="font-normal">${camp.location}</span></div>
+            <div class="text-lg font-semibold text-gray-800">Organizer: <span class="font-normal">${camp.organizer}</span></div>
+            <div class="text-lg font-semibold text-gray-800">Purpose: <span class="font-normal">${camp.purpose}</span></div>
+             <div class="text-lg font-semibold text-gray-800">Date: <span class="font-normal">${camp.date}</span></div>
+          </div>
+        </div>
+
+        <div class="mt-4 text-center bg-yellow-50 border-2 border-yellow-200 rounded-xl py-4 font-semibold text-gray-700">
+          Nearby Medical Camp
+        </div>
+      `;
+
+      area.appendChild(c);
+    });
+  }
+};
+
+
+document.getElementById("donateToggle").onclick = () => {
+  document.getElementById("donateModal").classList.remove("hidden");
+};
+
+
+document.getElementById("closeDonate").onclick = () => {
+  document.getElementById("donateModal").classList.add("hidden");
+};
+
+
+document.getElementById("submitDonate").onclick = () => {
+  alert("Thank you for registering as a blood donor! ❤️");
+  document.getElementById("donateModal").classList.add("hidden");
+};
+document.getElementById("donateToggle").onclick = () => {
+  document.getElementById("donateSection").classList.toggle("hidden");
+  loadMapAndCamps();  
+};
+function loadMapAndCamps() {
+
+ 
+  const camps = [
+    { name: "Red Cross Camp", lat: 28.620, lng: 77.210 },
+    { name: "AIIMS Blood Camp", lat: 28.566, lng: 77.210 },
+    { name: "Fortis Blood Donation Drive", lat: 28.459, lng: 77.072 }
+  ];
+
+  const dropdown = document.getElementById("campDropdown");
+  dropdown.innerHTML = "<option>Select a camp...</option>";
+  camps.forEach(c => {
+    dropdown.innerHTML += `<option value="${c.lat},${c.lng}">${c.name}</option>`;
+  });
+
+
+  const map = L.map("mapBox").setView([28.6139, 77.2090], 12);
+
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "© OpenStreetMap contributors"
+  }).addTo(map);
+
+ 
+  const hospitals = [
+    { name: "AIIMS Hospital", lat: 28.5672, lng: 77.2100 },
+    { name: "Fortis Hospital", lat: 28.4595, lng: 77.0730 },
+    { name: "Apollo Hospital", lat: 28.536, lng: 77.240 }
+  ];
+
+  hospitals.forEach(h => {
+    L.marker([h.lat, h.lng]).addTo(map).bindPopup(`<b>${h.name}</b>`);
+  });
+
+  
+  dropdown.onchange = () => {
+    const [lat, lng] = dropdown.value.split(",");
+    map.setView([lat, lng], 14);
+    L.marker([lat, lng]).addTo(map).bindPopup("Selected Blood Camp").openPopup();
+  };
+}
+
+
+document.getElementById("openAppointmentBtn").onclick = () => {
+  document.getElementById("appointmentModal").classList.remove("hidden");
+};
+
+
+document.getElementById("closeAppointment").onclick = () => {
+  document.getElementById("appointmentModal").classList.add("hidden");
+};
+
+
+document.getElementById("submitAppointment").onclick = () => {
+  const name = document.getElementById("aName").value.trim();
+  const phone = document.getElementById("aPhone").value.trim();
+  const doctor = document.getElementById("aDoctor").value;
+  const date = document.getElementById("aDate").value;
+  const slot = document.getElementById("aSlot").value;
+
+  if (!name || !phone || !doctor || !date || !slot) {
+    alert("Please fill all required fields");
+    return;
+  }
+
+
+  document.getElementById("confirmDetails").innerHTML = `
+    <b>${name}</b>, your appointment is booked.<br><br>
+    <b>Doctor:</b> ${doctor}<br>
+    <b>Date:</b> ${date}<br>
+    <b>Time Slot:</b> ${slot}
+  `;
+
+
+  document.getElementById("appointmentModal").classList.add("hidden");
+
+
+  document.getElementById("confirmModal").classList.remove("hidden");
+};
+
+
+document.getElementById("closeConfirm").onclick = () => {
+  document.getElementById("confirmModal").classList.add("hidden");
+};
+
+
+const ctx = document.getElementById("healthCurve").getContext("2d");
+
+new Chart(ctx, {
+  type: "line",
+  data: {
+    labels: ["Mar 1", "Mar 2", "Mar 3", "Mar 4", "Mar 5"],
+    datasets: [
+      {
+        label: "Patient",
+        data: [40, 20, 60, 25, 55],         
+        borderColor: "#2ec4b6",
+        backgroundColor: "rgba(46,196,182,0.25)",
+        fill: true,
+        tension: 0.45,
+        borderWidth: 3,
+        pointRadius: 0
+      },
+      {
+        label: "Average",
+        data: [50, 45, 70, 40, 65],          
+        borderColor: "#3bc9db",
+        backgroundColor: "rgba(59,201,219,0.15)",
+        fill: true,
+        tension: 0.45,
+        borderWidth: 2,
+        pointRadius: 0
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false } },
+      y: { grid: { display: false }, ticks: { display: false } }
+    }
+  }
+});
+
+
+
+
+const dateRow = document.getElementById("dateRow");
+const foodList = document.getElementById("foodList");
+let activeDate = 1;  
+
+
+const dietPlan = {
+  1: [
+    { name: "Broccoli", carbs: "12%", fat: "1%", pro: "22%" },
+    { name: "Apple", carbs: "18%", fat: "0.3%", pro: "1%" }
+  ],
+  2: [
+    { name: "Chicken Breast", carbs: "0%", fat: "4%", pro: "31%" },
+    { name: "Spinach", carbs: "4%", fat: "0.4%", pro: "3%" }
+  ],
+  3: [
+    { name: "Orange", carbs: "12%", fat: "0.5%", pro: "1%" },
+    { name: "Eggs", carbs: "1%", fat: "11%", pro: "12%" }
+  ],
+  4: [
+    { name: "Oats", carbs: "66%", fat: "7%", pro: "17%" },
+    { name: "Banana", carbs: "22%", fat: "0.3%", pro: "1%" }
+  ]
+};
+
+
+for (let d = 1; d <= 30; d++) {
+  let div = document.createElement("div");
+
+  div.className = `
+    min-w-[70px] text-center px-4 py-3 rounded-2xl cursor-pointer font-semibold transition
+    ${d === activeDate ? "bg-red-400 text-white" : "bg-gray-100 text-gray-700"}
+  `;
+
+  div.setAttribute("data-date", d);
+
+  div.innerHTML = `
+    <div class="text-sm">${new Date(2025, 11, d).toLocaleDateString("en-US", { month: "short" })}</div>
+    <div class="text-xl">${d}</div>
+  `;
+
+  div.onclick = () => selectDate(d);
+  dateRow.appendChild(div);
+}
+
+
+function selectDate(d) {
+  activeDate = d;
+
+  [...dateRow.children].forEach(item => {
+    if (parseInt(item.dataset.date) === d) {
+      item.classList.remove("bg-gray-100", "text-gray-700");
+      item.classList.add("bg-red-400", "text-white");
+    } else {
+      item.classList.add("bg-gray-100", "text-gray-700");
+      item.classList.remove("bg-red-400", "text-white");
+    }
+  });
+
+  loadFood(d);
+}
+
+function loadFood(d) {
+  foodList.innerHTML = "";
+
+  const foods = dietPlan[d] || [];
+
+  foods.forEach(f => {
+    foodList.innerHTML += `
+      <div class="flex items-center justify-between bg-white rounded-3xl shadow p-4">
+
+        <div>
+          <h3 class="text-xl font-bold text-gray-800">${f.name}</h3>
+          <div class="text-gray-500 text-sm flex gap-4">
+            <span>${f.carbs} carbs</span>
+            <span>${f.fat} fat</span>
+            <span>${f.pro} pro</span>
+          </div>
+        </div>
+
+        <button onclick='openFood(${JSON.stringify(f)})'
+          class="w-10 h-10 rounded-full bg-teal-400 flex items-center justify-center text-white text-2xl">
+          →
+        </button>
+      </div>
+    `;
+  });
+}
+
+
+loadFood(activeDate);
+
+
+function openFood(f) {
+  const modal = document.getElementById("foodModal");
+  const title = document.getElementById("foodTitle");
+  const content = document.getElementById("foodContent");
+
+  title.innerText = f.name;
+
+  content.innerHTML = `
+    <div class="space-y-2">
+      <p><b>Carbs:</b> ${f.carbs}</p>
+      <p><b>Fat:</b> ${f.fat}</p>
+      <p><b>Protein:</b> ${f.pro}</p>
+    </div>
+  `;
+
+  modal.classList.remove("hidden");
+}
+
+function closeFood() {
+  document.getElementById("foodModal").classList.add("hidden");
+}
+
+
+const hospitalData = {
+
+  aiims: {
+    name: "AIIMS Delhi",
+    stock: {
+      "A+": 12, "A-": 7,
+      "B+": 8, "B-": 4,
+      "O+": 15, "O-": 6,
+      "AB+": 5, "AB-": 2
+    },
+    stats: {
+      donors: 120,
+      requests: 45,
+      approved: 30,
+      units: 350
+    }
+  },
+
+  fortis: {
+    name: "Fortis Noida",
+    stock: {
+      "A+": 10, "A-": 6,
+      "B+": 14, "B-": 2,
+      "O+": 18, "O-": 9,
+      "AB+": 4, "AB-": 1
+    },
+    stats: {
+      donors: 98,
+      requests: 40,
+      approved: 29,
+      units: 280
+    }
+  },
+
+  apollo: {
+    name: "Apollo Hospital",
+    stock: {
+      "A+": 7, "A-": 3,
+      "B+": 11, "B-": 3,
+      "O+": 20, "O-": 10,
+      "AB+": 6, "AB-": 3
+    },
+    stats: {
+      donors: 150,
+      requests: 60,
+      approved: 42,
+      units: 390
+    }
+  },
+
+  max: {
+    name: "Max Hospital",
+    stock: {
+      "A+": 9, "A-": 4,
+      "B+": 12, "B-": 2,
+      "O+": 25, "O-": 8,
+      "AB+": 7, "AB-": 2
+    },
+    stats: {
+      donors: 132,
+      requests: 55,
+      approved: 41,
+      units: 360
+    }
+  }
+};
+
+
+
+document.getElementById("hospitalSelect").addEventListener("change", function () {
+
+  const val = this.value;
+  const res = document.getElementById("hospitalResult");
+
+  if (!val) {
+    res.innerHTML = "";
+    return;
+  }
+
+  const h = hospitalData[val];
+
+
+  let stockHTML = `
+    <h3 class="text-xl font-bold text-gray-900 mb-4">${h.name} — Blood Stock</h3>
+
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-5 mb-10">
+  `;
+
+  Object.entries(h.stock).forEach(([group, units]) => {
+    stockHTML += `
+      <div class="rounded-3xl bg-white shadow p-5 border border-purple-100">
+        <div class="text-[22px] font-bold text-purple-600">${group}</div>
+        <div class="text-gray-500 mt-2 text-sm">Available Units: <b>${units}</b></div>
+      </div>
+    `;
+  });
+
+  stockHTML += "</div>";
+
+
+  let statsHTML = `
+    <h3 class="text-xl font-bold text-gray-900 mb-4">Hospital Summary</h3>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-5">
+      
+      <div class="rounded-3xl bg-purple-50 shadow p-5 border border-purple-100">
+        <div class="text-lg font-semibold text-purple-800">Total Donors</div>
+        <div class="text-2xl font-bold mt-2">${h.stats.donors}</div>
+      </div>
+
+      <div class="rounded-3xl bg-pink-50 shadow p-5 border border-pink-100">
+        <div class="text-lg font-semibold text-pink-800">Total Requests</div>
+        <div class="text-2xl font-bold mt-2">${h.stats.requests}</div>
+      </div>
+
+      <div class="rounded-3xl bg-green-50 shadow p-5 border border-green-100">
+        <div class="text-lg font-semibold text-green-800">Approved Requests</div>
+        <div class="text-2xl font-bold mt-2">${h.stats.approved}</div>
+      </div>
+
+      <div class="rounded-3xl bg-blue-50 shadow p-5 border border-blue-100">
+        <div class="text-lg font-semibold text-blue-800">Total Blood Units</div>
+        <div class="text-2xl font-bold mt-2">${h.stats.units} ml</div>
+      </div>
+
+    </div>
+  `;
+
+  res.innerHTML = stockHTML + statsHTML;
+});
+
+
+
+
+document.getElementById("donateToggle")?.addEventListener("click", () => {
+  document.getElementById("donateModal").classList.remove("hidden");
+});
+
+
+document.getElementById("closeDonate").addEventListener("click", () => {
+  document.getElementById("donateModal").classList.add("hidden");
+});
+
+
+document.getElementById("submitDonate").addEventListener("click", () => {
+  document.getElementById("donorSuccess").classList.remove("hidden");
+});
+
+
+function closeDonorSuccess() {
+  document.getElementById("donorSuccess").classList.add("hidden");
+  document.getElementById("donateModal").classList.remove("hidden");
+}
+</script>
+</body>
+</html>
+
